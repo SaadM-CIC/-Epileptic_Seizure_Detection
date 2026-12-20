@@ -56,11 +56,12 @@ def features_for(path: str):
 
 with st.sidebar:
     st.header("1. Signal")
-    source = st.radio("Source", ["Fichier du dataset", "Importer un EDF"])
+    cases = sorted(p.name for p in config.DATA_RAW.glob("chb*") if any(p.glob("*.edf")))
+    source = st.radio("Source", ["Fichier du dataset", "Importer un EDF"],
+                      index=0 if cases else 1)
     seizures: list[tuple[float, float]] = []
     path, case = None, None
     if source == "Fichier du dataset":
-        cases = sorted(p.name for p in config.DATA_RAW.glob("chb*") if any(p.glob("*.edf")))
         if not cases:
             st.warning("Aucun EDF dans data/raw. Lance d'abord `python -m scripts.download_data`.")
             st.stop()
@@ -72,7 +73,10 @@ with st.sidebar:
     else:
         up = st.file_uploader("Fichier EDF (montage bipolaire CHB-MIT)", type=["edf"])
         if up is None:
-            st.info("Importe un fichier EDF pour commencer.")
+            if cases:
+                st.info("Importe un fichier EDF pour commencer.")
+            else:
+                st.info("Aucun EDF n'est inclus dans cette version. Importe un fichier EDF pour commencer.")
             st.stop()
         tmp = Path(tempfile.gettempdir()) / up.name
         tmp.write_bytes(up.getbuffer())
